@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomId } from '../util/id.js';
 import type { QueueDatabase } from '../storage/database.js';
 import type { Task, TaskStatus, NewTask, Run } from '../storage/types.js';
 
@@ -16,18 +16,23 @@ export interface DequeueResult {
   run: Run;
 }
 
+export interface ApprovalInput {
+  reviewer: string;
+  comment?: string | null;
+}
+
 const TERMINAL: TaskStatus[] = ['completed', 'failed', 'cancelled'];
 
 export class QueueEngine {
   constructor(private db: QueueDatabase) {}
 
   private event(taskId: string, type: string, message: string, data?: Record<string, unknown>): void {
-    this.db.addEvent({ id: randomUUID(), taskId, type, message, data });
+    this.db.addEvent({ id: randomId(), taskId, type, message, data });
   }
 
   enqueue(input: EnqueueInput): Task {
     if (!input.title?.trim()) throw new Error('title is required');
-    const id = input.id ?? randomUUID();
+    const id = input.id ?? randomId();
     const task = this.db.insertTask({
       id,
       title: input.title.trim(),
@@ -47,7 +52,7 @@ export class QueueEngine {
     const now = new Date().toISOString();
     const updated = this.db.updateTaskStatus(task.id, 'running', { startedAt: now });
     const run = this.db.insertRun({
-      id: randomUUID(), taskId: task.id, attempt: 1, kind: 'original',
+      id: randomId(), taskId: task.id, attempt: 1, kind: 'original',
       status: 'running', inputSnapshot: { title: task.title, description: task.description },
       envSnapshot: { node: process.version }, startedAt: now,
     });
@@ -128,6 +133,38 @@ export class QueueEngine {
       ids.push(task.id);
     }
     return { recovered: ids.length, taskIds: ids };
+  }
+
+  requestApproval(taskId: string): Task | null {
+    const task = this.db.getTask(taskId);
+    if (!task) return null;
+    if (task.status !== 'running' && task.status !== 'queued') throw new Error(`cannot request approval for task in status ${task.status}`);
+    const updated = this.db.updateTaskStatus(taskId, 'pending_approval');
+    this.event(taskId, 'approval_requested', 'Approval requested');
+    return updated;
+  }
+
+  approve(taskId: string, input: ApprovalInput): Task | null {
+    return this.decide(taskId, 'approve', input);
+  }
+
+  reject(taskId: string, input: ApprovalInput): Task | null {
+    return this.decide(taskId, 'reject', input);
+  }
+
+  private decide(taskId: string, action: 'approve' | 'reject', input: ApprovalInput): Task | null {
+    const task = this.db.getTask(taskId);
+    if (!task) return null;
+    if (task.status !== 'pending_approval') throw new Error(`cannot ${action} task in status ${task.status}`);
+    if (!input.reviewer?.trim()) throw new Error('reviewer is required');
+    const approval = this.db.addApproval({ id: randomId(), taskId, action, reviewer: input.reviewer.trim(), comment: input.comment ?? null });
+    const updated = this.db.updateTaskStatus(taskId, action === 'approve' ? 'approved' : 'rejected');
+    this.event(taskId, action === 'approve' ? 'approved' : 'rejected', `Task ${action}d by ${approval.reviewer}`, { approvalId: approval.id });
+    return updated;
+  }
+
+  listApprovals(taskId: string) {
+    return this.db.listApprovals(taskId);
   }
 
   list(filter?: { status?: TaskStatus; limit?: number; offset?: number }): Task[] {

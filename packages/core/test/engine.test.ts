@@ -63,3 +63,35 @@ describe('queue engine', () => {
     expect(() => engine.cancel(t.id)).toThrow();
   });
 });
+
+describe('approval gates', () => {
+  it('requests approval and approves with reviewer + timestamp', () => {
+    const t = engine.enqueue({ title: 'A', riskLevel: 'high' });
+    engine.dequeue();
+    const pending = engine.requestApproval(t.id);
+    expect(pending?.status).toBe('pending_approval');
+    const approved = engine.approve(t.id, { reviewer: 'alice', comment: 'looks good' });
+    expect(approved?.status).toBe('approved');
+    const approvals = engine.listApprovals(t.id);
+    expect(approvals).toHaveLength(1);
+    expect(approvals[0].action).toBe('approve');
+    expect(approvals[0].reviewer).toBe('alice');
+    expect(approvals[0].comment).toBe('looks good');
+    expect(approvals[0].createdAt).toBeTruthy();
+  });
+
+  it('rejects a pending task', () => {
+    const t = engine.enqueue({ title: 'A' });
+    engine.requestApproval(t.id);
+    const rejected = engine.reject(t.id, { reviewer: 'bob' });
+    expect(rejected?.status).toBe('rejected');
+    expect(engine.listApprovals(t.id)[0].action).toBe('reject');
+  });
+
+  it('rejects invalid transitions and missing reviewer', () => {
+    const t = engine.enqueue({ title: 'A' });
+    expect(() => engine.approve(t.id, { reviewer: 'a' })).toThrow();
+    engine.requestApproval(t.id);
+    expect(() => engine.approve(t.id, { reviewer: ' ' })).toThrow();
+  });
+});

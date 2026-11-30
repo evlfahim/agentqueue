@@ -14,4 +14,4 @@ export * from './storage/migrations.js';
 export { migrate, currentMigration } from './storage/migrate.js';
 export { QueueDatabase } from './storage/database.js';
 export { QueueEngine } from './queue/engine.js';
-export type { EnqueueInput, DequeueResult } from './queue/engine.js';
+export type { EnqueueInput, DequeueResult, ApprovalInput } from './queue/engine.js';
