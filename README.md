@@ -42,3 +42,16 @@ pnpm server   # Fastify API + static dashboard on http://127.0.0.1:4747
 - `pnpm build` — build all packages
 - `pnpm test` — run vitest in all packages
 - `pnpm typecheck` — typecheck all packages
+
+## Agent adapters
+
+`@agentqueue/core` exports an `AgentAdapter` interface and a `CliAgentAdapter` for any agent CLI:
+
+```ts
+import { CliAgentAdapter, QueueEngine, QueueDatabase } from '@agentqueue/core';
+const engine = new QueueEngine(new QueueDatabase('agentqueue.db'));
+const adapter = new CliAgentAdapter(engine);
+const task = adapter.enqueueFromCommand('my-agent "fix the bug" --verbose');
+```
+
+CLI equivalent: `agentqueue enqueue-command "my-agent fix the bug" [--title ...] [--risk low|medium|high] [--budget <usd>]`.

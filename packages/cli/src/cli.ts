@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { QueueDatabase, QueueEngine } from '@agentqueue/core';
+import { QueueDatabase, QueueEngine, CliAgentAdapter } from '@agentqueue/core';
 import type { Task, TaskStatus } from '@agentqueue/core';
 
 const USAGE = `agentqueue — local-first queue for AI agent tasks
@@ -7,6 +7,7 @@ const USAGE = `agentqueue — local-first queue for AI agent tasks
 Usage: agentqueue <command> [options]
 
 Commands:
+  enqueue-command <command-line> [--title <t>] [--description <d>] [--priority <n>] [--risk low|medium|high] [--budget <usd>]
   enqueue --title <t> [--description <d>] [--priority <n>] [--risk low|medium|high] [--budget <usd>] [--id <id>]
   list [--status <status>] [--limit <n>] [--json]
   show <id> [--json]
@@ -76,6 +77,22 @@ export function run(argv: string[], out: (s: string) => void = console.log): num
     const engine = new QueueEngine(db);
     try {
       switch (cmd) {
+        case 'enqueue-command': {
+          const cmdLine = positional.slice(1).join(' ');
+          if (!cmdLine) throw new Error('command line is required, e.g. enqueue-command "my-agent fix the bug"');
+          const risk = flagStr(flags, 'risk');
+          if (risk && !['low', 'medium', 'high'].includes(risk)) throw new Error('--risk must be low|medium|high');
+          const adapter = new CliAgentAdapter(engine);
+          const task = adapter.enqueueFromCommand(cmdLine, {
+            title: flagStr(flags, 'title'),
+            description: flagStr(flags, 'description'),
+            priority: flagNum(flags, 'priority'),
+            riskLevel: risk as 'low' | 'medium' | 'high' | undefined,
+            budgetUsd: flagNum(flags, 'budget') ?? null,
+          });
+          if (json) printJson(out, task); else out(`Enqueued ${task.id}: ${task.title}`);
+          return 0;
+        }
         case 'enqueue': {
           const title = flagStr(flags, 'title');
           if (!title) throw new Error('--title is required');

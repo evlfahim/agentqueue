@@ -73,3 +73,15 @@ describe('cli', () => {
     expect(run(['enqueue', '--db', db], c.out)).toBe(1);
   });
 });
+
+describe('enqueue-command', () => {
+  it('enqueues from a raw command line', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const db = join(tmpdir(), `aq-cli-cmd-${Date.now()}.db`);
+    const out = execFileSync('node', ['dist/cli.js', 'enqueue-command', 'my-agent', 'fix', 'the', 'bug', '--db', db], { encoding: 'utf8' });
+    expect(out).toContain('Enqueued');
+    const list = execFileSync('node', ['dist/cli.js', 'list', '--db', db, '--json'], { encoding: 'utf8' });
+    expect(JSON.parse(list)[0].title).toBe('fix the bug');
+    rmSync(db, { force: true });
+  });
+});

@@ -15,3 +15,5 @@ export { migrate, currentMigration } from './storage/migrate.js';
 export { QueueDatabase } from './storage/database.js';
 export { QueueEngine } from './queue/engine.js';
 export type { EnqueueInput, DequeueResult, ApprovalInput, CostInput, ReplayResult, ReplayDiff } from './queue/engine.js';
+export type { AgentAdapter, AgentTaskRequest } from './adapters/types.js';
+export { CliAgentAdapter, parseCommandLine } from './adapters/cli-agent.js';
