@@ -8,3 +8,8 @@ export interface SmokeResult {
 export function smokeTest(): SmokeResult {
   return { ok: true, message: '@agentqueue/core smoke test passed' };
 }
+
+export * from './storage/types.js';
+export * from './storage/migrations.js';
+export { migrate, currentMigration } from './storage/migrate.js';
+export { QueueDatabase } from './storage/database.js';
