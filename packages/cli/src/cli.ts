@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { writeFileSync } from 'node:fs';
 import { QueueDatabase, QueueEngine, CliAgentAdapter, buildHistory, renderMarkdown } from '@agentqueue/core';
+import { isTaskStatus } from '@agentqueue/core';
 import type { Task, TaskStatus } from '@agentqueue/core';
 
 const USAGE = `agentqueue — local-first queue for AI agent tasks
@@ -64,6 +65,14 @@ function dbPath(flags: Record<string, string | boolean>): string {
   return flagStr(flags, 'db') ?? process.env.AGENTQUEUE_DB ?? './agentqueue.db';
 }
 
+function parseStatus(value: string | undefined, flag = '--status'): TaskStatus | undefined {
+  if (value === undefined) return undefined;
+  if (!isTaskStatus(value)) {
+    throw new Error(`invalid ${flag} "${value}" — must be one of: ${['queued','running','pending_approval','approved','rejected','completed','failed','cancelled','paused'].join(', ')}`);
+  }
+  return value;
+}
+
 function fmtTask(t: Task): string {
   return `${t.id}  [${t.status}]  ${t.title}  (priority ${t.priority}, risk ${t.riskLevel})`;
 }
@@ -113,7 +122,7 @@ export function run(argv: string[], out: (s: string) => void = console.log): num
           return 0;
         }
         case 'list': {
-          const status = flagStr(flags, 'status') as TaskStatus | undefined;
+          const status = parseStatus(flagStr(flags, 'status'));
           const limit = flagNum(flags, 'limit');
           const tasks = engine.list({ status, limit: limit ?? 50 });
           if (json) printJson(out, tasks);
@@ -181,7 +190,7 @@ export function run(argv: string[], out: (s: string) => void = console.log): num
         }
         case 'export': {
           const format = flagStr(flags, 'format') ?? 'markdown';
-          const status = flagStr(flags, 'status');
+          const status = parseStatus(flagStr(flags, 'status'));
           const limit = flagNum(flags, 'limit');
           const history = buildHistory(db, { status, limit });
           const text = format === 'json' ? JSON.stringify(history, null, 2) : renderMarkdown(history);

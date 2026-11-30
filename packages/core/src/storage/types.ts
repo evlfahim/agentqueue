@@ -75,3 +75,12 @@ export interface NewTask {
   budgetUsd?: number | null;
   createdAt?: string;
 }
+
+export const TASK_STATUSES: readonly TaskStatus[] = [
+  'queued', 'running', 'pending_approval', 'approved', 'rejected',
+  'completed', 'failed', 'cancelled', 'paused',
+];
+
+export function isTaskStatus(value: string): value is TaskStatus {
+  return (TASK_STATUSES as readonly string[]).includes(value);
+}

@@ -112,3 +112,20 @@ describe('dequeue command', () => {
     expect(c3.lines[0]).toMatch(/no queued tasks/);
   });
 });
+
+describe('--status validation', () => {
+  it('rejects invalid --status in list', () => {
+    const c = capture();
+    expect(run(['list', '--status', 'bogus', '--db', db], c.out)).toBe(1);
+  });
+  it('rejects invalid --status in export', () => {
+    const c = capture();
+    expect(run(['export', '--status', 'bogus', '--db', db], c.out)).toBe(1);
+  });
+  it('accepts a valid --status in list and export', () => {
+    const c = capture();
+    expect(run(['list', '--status', 'queued', '--db', db], c.out)).toBe(0);
+    const c2 = capture();
+    expect(run(['export', '--status', 'queued', '--db', db], c2.out)).toBe(0);
+  });
+});
