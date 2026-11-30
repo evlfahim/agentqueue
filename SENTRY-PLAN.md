@@ -27,7 +27,7 @@ TypeScript/Node (SQLite via better-sqlite3, Fastify local server, React/Vite web
 Core logic lives in a framework-free `@agentqueue/core` package (queue, approvals, cost, replay, storage); the VS Code extension and web dashboard are thin wrappers. Wrap as a VS Code extension by importing core in the extension host and exposing commands/webview; wrap as a CLI or other host by calling the same core API.
 
 ## Steps
-- [ ] 1. Scaffold pnpm monorepo (core, web, vscode-ext) with TypeScript, vitest, and a passing smoke test
+- [x] 1. Scaffold pnpm monorepo (core, web, vscode-ext) with TypeScript, vitest, and a passing smoke test
 - [ ] 2. Implement core storage layer: SQLite schema for tasks, approvals, costs, runs; add migration runner
 - [ ] 3. Implement queue engine: enqueue, dequeue, pause/resume/cancel, crash-safe recovery on startup
 - [ ] 4. Add approval gates: task states pending_approval -> approved/rejected with recorded reviewer and timestamp
