@@ -41,5 +41,5 @@ Core logic lives in a framework-free `@agentqueue/core` package (queue, approval
 - [x] 12. Write README with quickstart (CLI + web + VS Code) and plugin-wrapping guide
 - [x] 13. Add a `dequeue` command to the CLI and document it in the README
 - [x] 14. Validate `--status` in `list`/`export` and reject unknown values with a clear error
-- [ ] 15. Improve error messages for `approve`/`replay` to hint at the required prior state (e.g. requestApproval/dequeue)
+- [x] 15. Improve error messages for `approve`/`replay` to hint at the required prior state (e.g. requestApproval/dequeue)
 - [ ] 16. Remove the committed packages/web/agentqueue.db* files and gitignore them

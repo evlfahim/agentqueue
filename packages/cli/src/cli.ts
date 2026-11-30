@@ -155,7 +155,23 @@ export function run(argv: string[], out: (s: string) => void = console.log): num
           const reviewer = flagStr(flags, 'reviewer');
           if (!reviewer) throw new Error('--reviewer is required');
           const input = { reviewer, comment: flagStr(flags, 'comment') ?? null };
-          const task = cmd === 'approve' ? engine.approve(id, input) : engine.reject(id, input);
+          const existing = engine.get(id);
+          if (!existing) throw new Error(`task ${id} not found`);
+          let task;
+          try {
+            task = cmd === 'approve' ? engine.approve(id, input) : engine.reject(id, input);
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            let hint = '';
+            if (existing.status === 'queued' || existing.status === 'running') {
+              hint = ` — request approval first (task must be pending_approval; call requestApproval via the core API or web UI)`;
+            } else if (existing.status === 'approved' || existing.status === 'rejected') {
+              hint = ` — task is already ${existing.status}`;
+            } else {
+              hint = ` — task is ${existing.status}; only pending_approval tasks can be ${cmd}d`;
+            }
+            throw new Error(`${msg}${hint}`);
+          }
           if (!task) throw new Error(`task ${id} not found`);
           if (json) printJson(out, task); else out(`${cmd === 'approve' ? 'Approved' : 'Rejected'} ${task.id}: ${task.title}`);
           return 0;
@@ -163,7 +179,18 @@ export function run(argv: string[], out: (s: string) => void = console.log): num
         case 'replay': {
           const id = positional[1];
           if (!id) throw new Error('replay requires a task id');
-          const result = engine.replay(id, { output: flagStr(flags, 'output') });
+          const existing = engine.get(id);
+          if (!existing) throw new Error(`task ${id} not found`);
+          let result;
+          try {
+            result = engine.replay(id, { output: flagStr(flags, 'output') });
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            const hint = /no original run/.test(msg)
+              ? ` — dequeue the task first (agentqueue dequeue) to create an original run`
+              : '';
+            throw new Error(`${msg}${hint}`);
+          }
           const diff = engine.replayDiff(id, result.run.id);
           if (json) printJson(out, { run: result.run, diff });
           else {

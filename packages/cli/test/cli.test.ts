@@ -129,3 +129,31 @@ describe('--status validation', () => {
     expect(run(['export', '--status', 'queued', '--db', db], c2.out)).toBe(0);
   });
 });
+
+describe('approve/replay error hints', () => {
+  it('approve on queued task hints at requestApproval', () => {
+    const c = capture();
+    run(['enqueue', '--title', 'queued-task', '--db', db], c.out);
+    const id = c.lines[0].match(/Enqueued ([0-9a-f-]+)/)![1];
+    const errs: string[] = [];
+    const origErr = console.error;
+    console.error = (m: string) => errs.push(m);
+    try {
+      expect(run(['approve', id, '--reviewer', 'tester', '--db', db], capture().out)).toBe(1);
+    } finally { console.error = origErr; }
+    expect(errs.join('\n')).toMatch(/request approval/i);
+  });
+
+  it('replay before dequeue hints at dequeue', () => {
+    const c = capture();
+    run(['enqueue', '--title', 'no-run', '--db', db], c.out);
+    const id = c.lines[0].match(/Enqueued ([0-9a-f-]+)/)![1];
+    const errs: string[] = [];
+    const origErr = console.error;
+    console.error = (m: string) => errs.push(m);
+    try {
+      expect(run(['replay', id, '--db', db], capture().out)).toBe(1);
+    } finally { console.error = origErr; }
+    expect(errs.join('\n')).toMatch(/dequeue/i);
+  });
+});
