@@ -221,4 +221,68 @@ export class QueueEngine {
   }
 
   get(id: string): Task | null { return this.db.getTask(id); }
+
+  replay(taskId: string, opts?: { output?: string; envSnapshot?: Record<string, unknown> }): ReplayResult {
+    const task = this.db.getTask(taskId);
+    if (!task) throw new Error(`task ${taskId} not found`);
+    const runs = this.db.listRuns(taskId);
+    const original = runs.find(r => r.kind === 'original');
+    if (!original) throw new Error('no original run found for task');
+    const attempt = runs.length + 1;
+    const now = new Date().toISOString();
+    const run = this.db.insertRun({
+      id: randomId(), taskId, attempt, kind: 'replay', status: 'running',
+      inputSnapshot: { ...original.inputSnapshot },
+      envSnapshot: opts?.envSnapshot ?? { ...original.envSnapshot },
+      startedAt: now,
+    });
+    this.event(taskId, 'replay_started', `Replay attempt ${attempt} started`, { runId: run.id, originalRunId: original.id });
+    // complete the replay run immediately (caller supplies output)
+    const updated = this.db.updateRun(run.id, { status: 'completed', output: opts?.output ?? null, finishedAt: now });
+    this.event(taskId, 'replay_completed', `Replay attempt ${attempt} completed`, { runId: run.id });
+    return { task, run: updated!, originalRun: original };
+  }
+
+  replayDiff(taskId: string, replayRunId?: string): ReplayDiff {
+    const runs = this.db.listRuns(taskId);
+    const original = runs.find(r => r.kind === 'original');
+    if (!original) throw new Error('no original run found for task');
+    const replay = replayRunId ? runs.find(r => r.id === replayRunId) : runs.filter(r => r.kind === 'replay').pop();
+    if (!replay) throw new Error('no replay run found for task');
+    return {
+      originalRunId: original.id,
+      replayRunId: replay.id,
+      inputDiff: diffSnapshots(original.inputSnapshot, replay.inputSnapshot),
+      envDiff: diffSnapshots(original.envSnapshot, replay.envSnapshot),
+      outputDiff: { original: original.output, replay: replay.output, changed: original.output !== replay.output },
+      errorDiff: { original: original.error, replay: replay.error, changed: original.error !== replay.error },
+      statusDiff: { original: original.status, replay: replay.status, changed: original.status !== replay.status },
+    };
+  }
+}
+
+export interface ReplayResult {
+  task: Task;
+  run: Run;
+  originalRun: Run;
+}
+
+export interface ReplayDiff {
+  originalRunId: string;
+  replayRunId: string;
+  inputDiff: Record<string, { original: unknown; replay: unknown }>;
+  envDiff: Record<string, { original: unknown; replay: unknown }>;
+  outputDiff: { original: string | null; replay: string | null; changed: boolean };
+  errorDiff: { original: string | null; replay: string | null; changed: boolean };
+  statusDiff: { original: string; replay: string; changed: boolean };
+}
+
+function diffSnapshots(a: Record<string, unknown>, b: Record<string, unknown>): Record<string, { original: unknown; replay: unknown }> {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  const out: Record<string, { original: unknown; replay: unknown }> = {};
+  for (const k of keys) {
+    const av = a[k]; const bv = b[k];
+    if (JSON.stringify(av) !== JSON.stringify(bv)) out[k] = { original: av ?? null, replay: bv ?? null };
+  }
+  return out;
 }
