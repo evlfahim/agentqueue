@@ -34,7 +34,7 @@ Core logic lives in a framework-free `@agentqueue/core` package (queue, approval
 - [x] 5. Add cost tracking: record tokens/cost per run, per-task budgets, and budget-exceeded events
 - [x] 6. Add replay: store inputs/env snapshot per run, re-run task, produce diff vs original
 - [x] 7. Build local web dashboard (Vite/React): inbox, task detail with logs/diffs, cost view, replay button
-- [ ] 8. Build CLI (agentqueue enqueue/list/approve/replay) wrapping core
+- [x] 8. Build CLI (agentqueue enqueue/list/approve/replay) wrapping core
 - [ ] 9. Add agent adapter interface and one CLI-agent adapter (enqueue from any agent command)
 - [ ] 10. Add VS Code extension: commands to enqueue/approve/replay, webview dashboard, status bar queue count
 - [ ] 11. Add export: JSON and Markdown run-history export for audit

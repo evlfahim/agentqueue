@@ -4,7 +4,8 @@ Local-first queue for AI agent tasks with approvals, cost and replay.
 
 ## Layout
 - `packages/core` — framework-free core (queue, approvals, cost, replay, storage)
-- `packages/web` — local web dashboard (Vite/React)
+- `packages/cli` — `agentqueue` CLI wrapping core
+- `packages/web` — local web dashboard (Vite/React + Fastify)
 - `packages/vscode-ext` — VS Code extension
 
 ## Quickstart
@@ -12,6 +13,29 @@ Local-first queue for AI agent tasks with approvals, cost and replay.
 pnpm install
 pnpm build
 pnpm test
+```
+
+## CLI
+```sh
+# enqueue a task
+node packages/cli/dist/cli.js enqueue --title "summarize repo" --risk medium --budget 0.50
+# list tasks
+node packages/cli/dist/cli.js list
+# show a task (runs, approvals, costs, events)
+node packages/cli/dist/cli.js show <id> --json
+# approve / reject a pending_approval task
+node packages/cli/dist/cli.js approve <id> --reviewer alice --comment "looks good"
+# replay a task and diff vs the original
+node packages/cli/dist/cli.js replay <id> --output "new output"
+# cost summary
+node packages/cli/dist/cli.js cost <id>
+```
+Set `AGENTQUEUE_DB` (or pass `--db <path>`) to choose the database file (default `./agentqueue.db`).
+
+## Web dashboard
+```sh
+cd packages/web
+pnpm server   # Fastify API + static dashboard on http://127.0.0.1:4747
 ```
 
 ## Scripts
