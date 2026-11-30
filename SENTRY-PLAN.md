@@ -38,4 +38,4 @@ Core logic lives in a framework-free `@agentqueue/core` package (queue, approval
 - [x] 9. Add agent adapter interface and one CLI-agent adapter (enqueue from any agent command)
 - [x] 10. Add VS Code extension: commands to enqueue/approve/replay, webview dashboard, status bar queue count
 - [x] 11. Add export: JSON and Markdown run-history export for audit
-- [ ] 12. Write README with quickstart (CLI + web + VS Code) and plugin-wrapping guide
+- [x] 12. Write README with quickstart (CLI + web + VS Code) and plugin-wrapping guide
