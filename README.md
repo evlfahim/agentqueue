@@ -1,17 +1,31 @@
 # AgentQueue
 
-Local-first queue for AI agent tasks with approvals, cost and replay.
+**A local-first queue that turns AI agent work into reviewable, costed, replayable tasks instead of ephemeral chat messages.**
 
-AgentQueue turns ephemeral chat messages into durable, reviewable, costed, replayable tasks. Tasks live in a local SQLite database; risky actions pass through human approval gates; every run is recorded with inputs, env snapshots and cost; any task can be re-run and diffed against the original.
+AgentQueue keeps every agent task in a durable local SQLite database, gates risky actions behind human approval, tracks tokens and cost per run, and lets you replay any task and diff it against the original — so agent work is auditable, reviewable and re-runnable instead of lost in a chat scroll.
 
-## Layout
+## Why it is better than the alternatives
 
-- `packages/core` — framework-free core (`@agentqueue/core`): queue engine, approvals, cost, replay, storage, adapters, export
-- `packages/cli` — `agentqueue` CLI wrapping core
-- `packages/web` — local web dashboard (Vite/React + Fastify)
-- `packages/vscode-ext` — VS Code extension (`agentqueue-vscode`)
+| Tool | Durable queue | Approval gates | Cost/token tracking | Replay + diff | Review inbox |
+| --- | --- | --- | --- | --- | --- |
+| Chat-only agent sessions | ❌ | ❌ | ❌ | ❌ | ❌ |
+| OpenBot | ✅ | ❌ | ❌ | ❌ | ❌ |
+| block/agent-task-queue | ✅ (concurrency) | ❌ | ❌ | ❌ | ❌ |
+| TeamCity CLI | CI-focused | ❌ | ❌ | ❌ | ❌ |
+| **AgentQueue** | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-## Quickstart
+## Features
+
+- **Persistent local queue** (SQLite) — FIFO, pause/resume/cancel, crash-safe recovery on startup
+- **Human approval gates** — risky actions (commands, file writes, network) wait for approve/reject with reviewer + timestamp
+- **Cost & token tracking** — per-run tokens/cost, per-task budgets, budget-exceeded events
+- **Full replay** — re-run a task with recorded inputs/env snapshot and diff against the original
+- **Review inbox** — approve/reject/edit each task with diffs and logs
+- **Web dashboard + VS Code extension** — thin wrappers over the same core
+- **Agent adapters** — any agent CLI can enqueue work via an `AgentAdapter` interface
+- **Exportable run history** — JSON/Markdown for audit
+
+## Install and run
 
 Requires Node >= 20 and pnpm.
 
@@ -52,7 +66,7 @@ cd packages/web
 pnpm server   # Fastify API + static dashboard on http://127.0.0.1:4747
 ```
 
-The dashboard shows the review inbox (approve/reject), task detail with logs and diffs, cost view, and a replay button. Set `AGENTQUEUE_PORT` to change the port.
+The dashboard shows the review inbox (approve/reject), task detail with logs and diffs, cost view, and a replay button. Set `AGENTQUEUE_PORT` to change the port. Note the server needs `pnpm install` and `pnpm build` first; boot takes a few seconds.
 
 ### VS Code extension
 
@@ -73,11 +87,12 @@ Settings:
 
 Build: `pnpm --filter agentqueue-vscode build`. Tests: `pnpm --filter agentqueue-vscode test`.
 
-## Scripts
+## Tests
 
-- `pnpm build` — build all packages
-- `pnpm test` — run vitest in all packages
-- `pnpm typecheck` — typecheck all packages
+```sh
+pnpm test          # vitest across all packages
+pnpm typecheck     # typecheck all packages
+```
 
 ## Core API
 
@@ -121,7 +136,7 @@ Any agent can enqueue work by implementing `AgentAdapter` (`{ name, enqueue(requ
 
 `buildHistory(db, filter?)` + `renderMarkdown(history)` produce audit-ready run history (JSON or Markdown). CLI: `agentqueue export --format json|markdown [--status <s>] [--limit <n>] [--out <file>]`.
 
-## Plugin-wrapping guide
+## Becoming a plugin
 
 Core logic lives in `@agentqueue/core` and has no dependency on VS Code, Fastify, React or the CLI. To wrap it as a plugin:
 

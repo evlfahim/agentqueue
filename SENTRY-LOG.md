@@ -25,3 +25,4 @@
 - 2026-12-01 02:29 Step 16 done: Removed stray packages/web/agentqueue.db, .db-shm and .db-wal (already covered by .gitignore patterns *.db/*.db-wal/*.db-shm, and untracked in git). Verified with git status/check-ignore. Marked step 16 done in SENTRY-PLAN.md.
 - 2026-12-01 02:29 Reviewer: 7/10. A well-scoped, fully-checked-off plan with a clean monorepo split (framework-free core, CLI/web/VS Code wrappers) and strong differentiators (approvals, cost, replay, export), but without verified code quality, test depth, or real-world polish it is a solid-but-unproven bet over chat/OpenBot/block/T
 - 2026-12-01 02:30 Demo: the app didn't start for screenshots.
+- 2026-12-01 02:31 Writer: Rewrote README.md (one-line pitch, comparison table vs chat/OpenBot/block/TeamCity, features, install/run, tests, plugin-wrapping guide) and added CHANGELOG.md with a 0.1.0 entry. No screenshots exist in docs/screenshots/, so no image references were added. No code changed.
