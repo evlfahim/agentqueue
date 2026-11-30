@@ -1,15 +1,52 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, resolve, sep } from 'node:path';
 import { QueueDatabase, QueueEngine } from '@agentqueue/core';
 import type { TaskStatus } from '@agentqueue/core';
 
 export interface ApiOptions {
   dbPath?: string;
+  /** Directory with the built dashboard (vite build output). Served for non-/api GETs if it exists. */
+  staticDir?: string;
 }
+
+export const SERVICE_NAME = 'agentqueue';
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.map': 'application/json; charset=utf-8',
+};
 
 export function buildApp(opts: ApiOptions = {}): { app: FastifyInstance; engine: QueueEngine; db: QueueDatabase } {
   const db = new QueueDatabase(opts.dbPath ?? ':memory:');
   const engine = new QueueEngine(db);
   const app = Fastify({ logger: false });
+
+  app.get('/api/health', async () => ({ ok: true, service: SERVICE_NAME }));
+
+  const staticRoot = opts.staticDir ? resolve(opts.staticDir) : null;
+  app.setNotFoundHandler((req, reply) => {
+    const rawPath = req.url.split('?')[0] ?? '/';
+    let urlPath: string;
+    try { urlPath = decodeURIComponent(rawPath); } catch { urlPath = rawPath; }
+    if (req.method !== 'GET' || urlPath.startsWith('/api') || !staticRoot) {
+      return reply.code(404).send({ error: 'not found' });
+    }
+    const indexFile = join(staticRoot, 'index.html');
+    let file = resolve(staticRoot, '.' + urlPath);
+    const inside = file === staticRoot || file.startsWith(staticRoot + sep);
+    if (!inside || !existsSync(file) || !statSync(file).isFile()) file = indexFile; // SPA fallback
+    if (!existsSync(file)) {
+      return reply.code(404).send({ error: 'dashboard not built; run `pnpm build` in packages/web or use `pnpm dev`' });
+    }
+    return reply.type(MIME[extname(file)] ?? 'application/octet-stream').send(readFileSync(file));
+  });
 
   app.get('/api/tasks', async (req) => {
     const q = req.query as { status?: string; limit?: string; offset?: string };
