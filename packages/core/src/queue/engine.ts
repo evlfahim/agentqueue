@@ -1,6 +1,6 @@
 import { randomId } from '../util/id.js';
 import type { QueueDatabase } from '../storage/database.js';
-import type { Task, TaskStatus, NewTask, Run } from '../storage/types.js';
+import type { Task, TaskStatus, NewTask, Run, Cost } from '../storage/types.js';
 
 export interface EnqueueInput {
   title: string;
@@ -19,6 +19,14 @@ export interface DequeueResult {
 export interface ApprovalInput {
   reviewer: string;
   comment?: string | null;
+}
+
+export interface CostInput {
+  runId?: string;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  model?: string | null;
 }
 
 const TERMINAL: TaskStatus[] = ['completed', 'failed', 'cancelled'];
@@ -161,6 +169,47 @@ export class QueueEngine {
     const updated = this.db.updateTaskStatus(taskId, action === 'approve' ? 'approved' : 'rejected');
     this.event(taskId, action === 'approve' ? 'approved' : 'rejected', `Task ${action}d by ${approval.reviewer}`, { approvalId: approval.id });
     return updated;
+  }
+
+  recordCost(taskId: string, input: CostInput): Cost {
+    const task = this.db.getTask(taskId);
+    if (!task) throw new Error(`task ${taskId} not found`);
+    if (input.inputTokens < 0 || input.outputTokens < 0) throw new Error('token counts must be >= 0');
+    if (input.costUsd < 0) throw new Error('costUsd must be >= 0');
+    let runId = input.runId;
+    if (!runId) {
+      const runs = this.db.listRuns(taskId);
+      const run = runs.find(r => r.status === 'running') ?? runs[runs.length - 1];
+      if (!run) throw new Error('no run found for task');
+      runId = run.id;
+    } else {
+      const run = this.db.getRun(runId);
+      if (!run || run.taskId !== taskId) throw new Error('run does not belong to task');
+    }
+    const cost = this.db.addCost({
+      id: randomId(), runId, taskId,
+      inputTokens: input.inputTokens, outputTokens: input.outputTokens,
+      costUsd: input.costUsd, model: input.model ?? null,
+    });
+    const total = this.db.totalCostUsd(taskId);
+    if (task.budgetUsd != null && total > task.budgetUsd) {
+      this.event(taskId, 'budget_exceeded', `Budget exceeded: $${total.toFixed(4)} > $${task.budgetUsd.toFixed(4)}`, { totalUsd: total, budgetUsd: task.budgetUsd });
+    }
+    return cost;
+  }
+
+  costSummary(taskId: string): { totalUsd: number; totalTokens: number; runs: number; budgetUsd: number | null; remainingUsd: number | null; exceeded: boolean } {
+    const task = this.db.getTask(taskId);
+    if (!task) throw new Error(`task ${taskId} not found`);
+    const costs = this.db.listCosts(taskId);
+    const totalUsd = costs.reduce((s, c) => s + c.costUsd, 0);
+    const totalTokens = costs.reduce((s, c) => s + c.totalTokens, 0);
+    const budget = task.budgetUsd;
+    return {
+      totalUsd, totalTokens, runs: costs.length, budgetUsd: budget,
+      remainingUsd: budget != null ? Math.max(0, budget - totalUsd) : null,
+      exceeded: budget != null && totalUsd > budget,
+    };
   }
 
   listApprovals(taskId: string) {

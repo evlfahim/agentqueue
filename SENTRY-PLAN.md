@@ -31,7 +31,7 @@ Core logic lives in a framework-free `@agentqueue/core` package (queue, approval
 - [x] 2. Implement core storage layer: SQLite schema for tasks, approvals, costs, runs; add migration runner
 - [x] 3. Implement queue engine: enqueue, dequeue, pause/resume/cancel, crash-safe recovery on startup
 - [x] 4. Add approval gates: task states pending_approval -> approved/rejected with recorded reviewer and timestamp
-- [ ] 5. Add cost tracking: record tokens/cost per run, per-task budgets, and budget-exceeded events
+- [x] 5. Add cost tracking: record tokens/cost per run, per-task budgets, and budget-exceeded events
 - [ ] 6. Add replay: store inputs/env snapshot per run, re-run task, produce diff vs original
 - [ ] 7. Build local web dashboard (Vite/React): inbox, task detail with logs/diffs, cost view, replay button
 - [ ] 8. Build CLI (agentqueue enqueue/list/approve/replay) wrapping core
