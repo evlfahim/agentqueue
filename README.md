@@ -55,3 +55,22 @@ const task = adapter.enqueueFromCommand('my-agent "fix the bug" --verbose');
 ```
 
 CLI equivalent: `agentqueue enqueue-command "my-agent fix the bug" [--title ...] [--risk low|medium|high] [--budget <usd>]`.
+
+## VS Code extension
+
+`packages/vscode-ext` (`agentqueue-vscode`) wraps `@agentqueue/core` in the VS Code extension host.
+
+Commands (Command Palette):
+- `AgentQueue: Enqueue Task` — prompts for a title and enqueues
+- `AgentQueue: Approve Task` — picks a pending-approval task and approves it
+- `AgentQueue: Replay Task` — picks a task and replays it
+- `AgentQueue: Show Dashboard` — opens a webview with the task list (approve/replay buttons)
+- `AgentQueue: Refresh Status` — refreshes the status bar
+
+A status bar item shows `Queued: N · Approval: M` and opens the dashboard on click.
+
+Settings:
+- `agentqueue.dbPath` — SQLite path (default `~/.agentqueue/agentqueue.db`)
+- `agentqueue.reviewer` — reviewer name recorded on approvals
+
+Build: `pnpm --filter agentqueue-vscode build`. Tests: `pnpm --filter agentqueue-vscode test`.
