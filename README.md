@@ -28,6 +28,8 @@ pnpm test
 node packages/cli/dist/cli.js enqueue --title "summarize repo" --risk medium --budget 0.50
 # list tasks
 node packages/cli/dist/cli.js list
+# dequeue the next queued task (FIFO) and start it
+node packages/cli/dist/cli.js dequeue
 # show a task (runs, approvals, costs, events)
 node packages/cli/dist/cli.js show <id> --json
 # approve / reject a pending_approval task

@@ -18,6 +18,7 @@ Commands:
   cost <id> [--json]
   events <id> [--json]
   export [--format json|markdown] [--status <status>] [--limit <n>] [--out <file>]
+  dequeue
   pause <id> | resume <id> | cancel <id> | complete <id> [--output <text>] | fail <id> --error <msg>
   recover
   help
@@ -217,6 +218,13 @@ export function run(argv: string[], out: (s: string) => void = console.log): num
           const task = engine.fail(id, error);
           if (!task) throw new Error(`task ${id} not found`);
           if (json) printJson(out, task); else out(`failed ${task.id}: ${error}`);
+          return 0;
+        }
+        case 'dequeue': {
+          const result = engine.dequeue();
+          if (!result) { out('(no queued tasks)'); return 0; }
+          if (json) printJson(out, result);
+          else out(`Dequeued ${result.task.id}: ${result.task.title} (run ${result.run.id})`);
           return 0;
         }
         case 'recover': {

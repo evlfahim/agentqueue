@@ -99,3 +99,16 @@ describe('export', () => {
     expect(parsed.totalTasks).toBe(1);
   });
 });
+
+describe('dequeue command', () => {
+  it('dequeues the next queued task', async () => {
+    const c = capture();
+    run(['enqueue', '--title', 'first', '--db', db], c.out);
+    const c2 = capture();
+    expect(run(['dequeue', '--db', db], c2.out)).toBe(0);
+    expect(c2.lines[0]).toMatch(/Dequeued .* first/);
+    const c3 = capture();
+    expect(run(['dequeue', '--db', db], c3.out)).toBe(0);
+    expect(c3.lines[0]).toMatch(/no queued tasks/);
+  });
+});
