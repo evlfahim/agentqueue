@@ -29,6 +29,9 @@ node packages/cli/dist/cli.js approve <id> --reviewer alice --comment "looks goo
 node packages/cli/dist/cli.js replay <id> --output "new output"
 # cost summary
 node packages/cli/dist/cli.js cost <id>
+# export run history (JSON or Markdown) for audit
+node packages/cli/dist/cli.js export --format markdown --out history.md
+node packages/cli/dist/cli.js export --format json --status completed
 ```
 Set `AGENTQUEUE_DB` (or pass `--db <path>`) to choose the database file (default `./agentqueue.db`).
 

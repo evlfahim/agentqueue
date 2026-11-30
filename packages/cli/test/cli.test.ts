@@ -85,3 +85,17 @@ describe('enqueue-command', () => {
     rmSync(db, { force: true });
   });
 });
+
+describe('export', () => {
+  it('exports markdown and json', () => {
+    const c = capture();
+    expect(run(['enqueue', '--title', 'Export me', '--db', db], c.out)).toBe(0);
+    const md = capture();
+    expect(run(['export', '--db', db], md.out)).toBe(0);
+    expect(md.lines.join('\n')).toContain('# AgentQueue Run History');
+    const j = capture();
+    expect(run(['export', '--format', 'json', '--db', db], j.out)).toBe(0);
+    const parsed = JSON.parse(j.lines.join('\n'));
+    expect(parsed.totalTasks).toBe(1);
+  });
+});

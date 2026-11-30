@@ -17,3 +17,5 @@ export { QueueEngine } from './queue/engine.js';
 export type { EnqueueInput, DequeueResult, ApprovalInput, CostInput, ReplayResult, ReplayDiff } from './queue/engine.js';
 export type { AgentAdapter, AgentTaskRequest } from './adapters/types.js';
 export { CliAgentAdapter, parseCommandLine } from './adapters/cli-agent.js';
+export { buildHistory, renderMarkdown } from './export/history.js';
+export type { HistoryExport, TaskHistory } from './export/history.js';

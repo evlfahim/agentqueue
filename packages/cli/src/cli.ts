@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { QueueDatabase, QueueEngine, CliAgentAdapter } from '@agentqueue/core';
+import { writeFileSync } from 'node:fs';
+import { QueueDatabase, QueueEngine, CliAgentAdapter, buildHistory, renderMarkdown } from '@agentqueue/core';
 import type { Task, TaskStatus } from '@agentqueue/core';
 
 const USAGE = `agentqueue — local-first queue for AI agent tasks
@@ -16,6 +17,7 @@ Commands:
   replay <id> [--output <text>] [--json]
   cost <id> [--json]
   events <id> [--json]
+  export [--format json|markdown] [--status <status>] [--limit <n>] [--out <file>]
   pause <id> | resume <id> | cancel <id> | complete <id> [--output <text>] | fail <id> --error <msg>
   recover
   help
@@ -174,6 +176,21 @@ export function run(argv: string[], out: (s: string) => void = console.log): num
           const events = db.listEvents(id);
           if (json) printJson(out, events);
           else for (const e of events) out(`${e.createdAt}  [${e.type}]  ${e.message}`);
+          return 0;
+        }
+        case 'export': {
+          const format = flagStr(flags, 'format') ?? 'markdown';
+          const status = flagStr(flags, 'status');
+          const limit = flagNum(flags, 'limit');
+          const history = buildHistory(db, { status, limit });
+          const text = format === 'json' ? JSON.stringify(history, null, 2) : renderMarkdown(history);
+          const outFile = flagStr(flags, 'out');
+          if (outFile) {
+            writeFileSync(outFile, text);
+            out(`exported ${history.totalTasks} task(s) to ${outFile}`);
+          } else {
+            out(text);
+          }
           return 0;
         }
         case 'pause': case 'resume': case 'cancel': {
